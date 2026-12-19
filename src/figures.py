@@ -1,0 +1,55 @@
+from analysis import *
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+plt.rcParams.update({'font.sans-serif':['Microsoft YaHei','SimHei','Noto Sans CJK SC','PingFang SC','DejaVu Sans'],'axes.unicode_minus':False,'axes.spines.top':False,'axes.spines.right':False,'figure.figsize':[8,3.6],'axes.prop_cycle':plt.cycler(color=['#126c80','#d47a38','#433e87','#9e4872'])})
+d=load_data(DEFAULT_DATA).loc[:'2012']
+y=d['pm2.5']
+def save(i,title,unit='浓度 (μg/m³)'):
+    plt.title(title,loc='left',pad=13)
+    plt.ylabel(unit)
+    plt.grid(axis='y',alpha=.16)
+    plt.tight_layout()
+    plt.savefig(o/f'{i}.png',dpi=145)
+    plt.close()
+y.resample('MS').mean().plot()
+save(1,'训练期各月平均浓度')
+plt.hist(y.dropna(),bins=55)
+save(2,'小时浓度分布 (μg/m³)','小时数')
+y.groupby(y.index.hour).mean().plot(marker='.')
+save(3,'一天内各小时的平均浓度')
+y.groupby(d.cbwd).mean().plot.bar(rot=0)
+save(4,'不同风向编码下的平均浓度')
+plt.plot(range(1,73),[y.autocorr(i) for i in range(1,73)])
+save(5,'滞后 1 至 72 小时的自相关','相关系数')
+c=d[['pm2.5','TEMP','PRES','DEWP','Iws','Is','Ir']]
+pd.concat([c.corr()['pm2.5'],c.corr(method='spearman')['pm2.5']],axis=1,keys=['Pearson','Spearman']).iloc[1:].plot.bar(rot=0)
+save(6,'气象变量与同期浓度的关联','相关系数')
+loss=pd.read_csv(o/'loss1.csv')
+loss.set_index('epoch').plot()
+save(7,'提前 1 小时预测的 LSTM 学习曲线','MAE (μg/m³)')
+main=r[~r.model.isin(['A','B'])]
+main[main.h==1].set_index('model')[['MAE','RMSE']].plot.bar(rot=0)
+save(8,'提前 1 小时的测试误差','误差 (μg/m³)')
+one[['actual','Base','LSTM']].reindex(pd.date_range('2014-01-01',periods=168,freq='h')).plot()
+save(9,'2014 年首周逐小时预测与实测')
+r[(r.h==1)&r.model.isin(['A','B','XGB'])].set_index('model').MAE.reindex(['A','B','XGB']).plot.bar(rot=0)
+save(10,'XGBoost 输入组合对比','MAE (μg/m³)')
+r.pivot(index='h',columns='model',values='MAE')[['Base','XGB','LSTM']].plot(marker='o',xticks=[1,3,6,12])
+plt.xlabel('预测跨度（小时）')
+save(11,'提前越久，误差越大','MAE (μg/m³)')
+g.pivot(index='level',columns='model',values='bias')[['Base','LSTM']].reindex(g.level.unique()).plot.bar(rot=0)
+plt.xlabel('实测浓度区间 (μg/m³)')
+save(12,'负偏差表示平均低估','预测减实测 (μg/m³)')
+imp.tail(8).plot.barh()
+save(13,'XGBoost 平均绝对 SHAP 值 (μg/m³)','')
+v=pd.read_csv(o/'inputs.csv',index_col=0)
+rng=np.random.default_rng(42)
+for j,k in enumerate(imp.index[-8:]):
+    plt.scatter(sh[k],j+rng.normal(0,.1,len(sh)),c=v[k].rank(pct=True),s=3,cmap='coolwarm',vmin=0,vmax=1)
+plt.yticks(range(8),imp.index[-8:])
+plt.xscale('symlog')
+plt.colorbar(label='特征分位数')
+save(14,'特征对预测的贡献（对称对数刻度，μg/m³）','')
+print(y.mean(),y.median(),y.autocorr(1),y.groupby(d.cbwd).mean(),one.loc[(one.actual-one.LSTM).abs().idxmax()])
+
